@@ -1,5 +1,5 @@
 import { AspectPriority, Aspects, CfnResource, type Stack } from 'aws-cdk-lib';
-import { CfnFunction, Runtime, RuntimeFamily } from 'aws-cdk-lib/aws-lambda';
+import { CfnFunction } from 'aws-cdk-lib/aws-lambda';
 import type { IConstruct } from 'constructs';
 
 /** The Node.js major version every backend function runs on. The next upgrade is this one edit. */
@@ -7,11 +7,6 @@ export const BACKEND_NODE_VERSION = 24;
 
 /** The Lambda runtime name of a Node.js major version, such as `nodejs24.x`. */
 const runtimeName = (major: number) => `nodejs${major}.x`;
-
-/** The backend's Node.js version as a Lambda runtime, for the function definitions. */
-export const BACKEND_NODE_RUNTIME = new Runtime(runtimeName(BACKEND_NODE_VERSION), RuntimeFamily.NODEJS, {
-  supportsInlineCode: true,
-});
 
 /** The Node.js major version of a Lambda runtime name such as `nodejs22.x`; undefined for anything else. */
 function nodeMajor(runtime: unknown): number | undefined {

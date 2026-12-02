@@ -111,7 +111,8 @@ describe('the backend Node.js runtime', () => {
 });
 
 describe("the Archive's functions", () => {
-  it('are the same six as deployed, all defined on Node.js 24', () => {
+  /** Each function's runtime in the real Archive resources, synthesized with bundling off, by template id. */
+  function archiveRuntimes({ withRule }: { withRule: boolean }): Record<string, string> {
     // Bundling off: no esbuild or Docker, and the template is the same apart from code assets.
     const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
     const stack = new Stack(app, 'Archive', { env: { account: '123456789012', region: 'us-east-1' } });
@@ -119,17 +120,33 @@ describe("the Archive's functions", () => {
       userPool: UserPool.fromUserPoolId(stack, 'Pool', 'us-east-1_example'),
       userPoolClient: UserPoolClient.fromUserPoolClientId(stack, 'Client', 'exampleclient'),
     });
-    // No rule applied: the definitions themselves must say Node.js 24.
+    // The backend applies the rule to its root stack, which the Archive's nested stack is under.
+    if (withRule) raiseNodeRuntime(stack);
     const functions = Template.fromStack(stack).findResources('AWS::Lambda::Function');
-    const byId = Object.fromEntries(Object.entries(functions).map(([id, resource]) => [id, resource.Properties.Runtime]));
+    return Object.fromEntries(Object.entries(functions).map(([id, resource]) => [id, resource.Properties.Runtime]));
+  }
 
+  it('are the same six as deployed, all synthesized on Node.js 24 by the backend rule', () => {
     // Ids as deployed in production (spec, "The deployed inventory").
-    expect(byId).toEqual({
+    expect(archiveRuntimes({ withRule: true })).toEqual({
       ArchiveApiE2B73998: 'nodejs24.x',
       ArchiveProcessorF7074B7D: 'nodejs24.x',
       ArchiveTaggerA3187EC5: 'nodejs24.x',
       ArchiveJanitor4BEE921D: 'nodejs24.x',
       ArchiveCdnKeyFn12286A0F: 'nodejs24.x',
+      ArchiveCdnKeyProviderframeworkonEventF56CB728: 'nodejs24.x',
+    });
+  });
+
+  it('keep their original Node.js 22 build input, so their code assets do not change; the rule is what moves them', () => {
+    // The definitions' runtime is a bundling input of the CDK, kept as on main (spec, decision of 2026-12-01).
+    // The CDK makes its provider on Node.js 24 by itself.
+    expect(archiveRuntimes({ withRule: false })).toEqual({
+      ArchiveApiE2B73998: 'nodejs22.x',
+      ArchiveProcessorF7074B7D: 'nodejs22.x',
+      ArchiveTaggerA3187EC5: 'nodejs22.x',
+      ArchiveJanitor4BEE921D: 'nodejs22.x',
+      ArchiveCdnKeyFn12286A0F: 'nodejs22.x',
       ArchiveCdnKeyProviderframeworkonEventF56CB728: 'nodejs24.x',
     });
   });

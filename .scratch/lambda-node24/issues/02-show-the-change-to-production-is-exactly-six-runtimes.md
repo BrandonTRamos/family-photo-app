@@ -86,3 +86,4 @@ No AWS calls are needed and none that write are allowed: no sandbox, no pipeline
   > **After merge:** the spec's post-merge checklist (read-only AWS checks of the deployed functions) and the deferred checklist (a family member's manual check, last) belong to the manager. They are not part of this PR.
   >
   > Tests: the unchanged suite passes on Node.js 24.23 and 22.23, 85/85 in both store modes.
+- 2026-12-01, implementer: The manager chose option (b); ticket 01 is reworked so the Archive definitions keep `Runtime.NODEJS_22_X` as their bundling input. The evidence above is to be rerun against the new integration tip.
