@@ -20,10 +20,12 @@ function nodeMajor(runtime: unknown): number | undefined {
 }
 
 /** A Lambda function resource's runtime, to read and to set; undefined for any other construct. */
-function lambdaRuntime(node: IConstruct): { value: unknown; set(runtime: string): void } | undefined {
+function runtimeAccessor(node: IConstruct): { value: unknown; set(runtime: string): void } | undefined {
   if (node instanceof CfnFunction) return { value: node.runtime, set: (runtime) => (node.runtime = runtime) };
   if (CfnResource.isCfnResource(node) && node.cfnResourceType === 'AWS::Lambda::Function') {
-    // The CDK's own providers make raw resources, which keep the properties they were made with.
+    // The CDK's own providers make raw resources, which keep the properties they were made with. CfnResource has
+    // no public getter for them, so this reads its protected `_cfnProperties` on purpose; the raw-resource tests
+    // fail if a CDK upgrade renames it.
     const properties = (node as unknown as { _cfnProperties: { Runtime?: unknown } })._cfnProperties;
     return { value: properties.Runtime, set: (runtime) => node.addPropertyOverride('Runtime', runtime) };
   }
@@ -41,7 +43,7 @@ export function raiseNodeRuntime(stack: Stack) {
   Aspects.of(stack).add(
     {
       visit(node) {
-        const runtime = lambdaRuntime(node);
+        const runtime = runtimeAccessor(node);
         if (!runtime) return;
         const major = nodeMajor(runtime.value);
         if (major !== undefined && major < BACKEND_NODE_VERSION) runtime.set(runtimeName(BACKEND_NODE_VERSION));
