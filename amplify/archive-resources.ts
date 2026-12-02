@@ -19,6 +19,7 @@ import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { tableSchema } from '../core/adapters/dynamo-repository';
+import { BACKEND_NODE_RUNTIME } from './node-runtime';
 
 const NOVA_LITE = 'amazon.nova-lite-v1:0';
 const PROCESSOR_TIMEOUT = Duration.minutes(5);
@@ -133,7 +134,7 @@ export class ArchiveResources extends Construct {
     const keyFn = new NodejsFunction(this, 'CdnKeyFn', {
       entry: fileURLToPath(new URL('./functions/cdn-key.ts', import.meta.url)),
       depsLockFilePath: fileURLToPath(new URL('../package-lock.json', import.meta.url)),
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: BACKEND_NODE_RUNTIME,
       timeout: Duration.seconds(30),
       logGroup: new logs.LogGroup(this, 'CdnKeyFnLogs', { retention: logs.RetentionDays.ONE_MONTH }),
       bundling: { format: OutputFormat.ESM, target: 'node22', externalModules: ['@aws-sdk/*'] },
@@ -190,7 +191,7 @@ export class ArchiveResources extends Construct {
       new NodejsFunction(this, name, {
         entry: fileURLToPath(new URL(`./functions/${entry}.ts`, import.meta.url)),
         depsLockFilePath: fileURLToPath(new URL('../package-lock.json', import.meta.url)),
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: BACKEND_NODE_RUNTIME,
         architecture: lambda.Architecture.X86_64,
         environment,
         logGroup: new logs.LogGroup(this, `${name}Logs`, { retention: logs.RetentionDays.ONE_MONTH }),
