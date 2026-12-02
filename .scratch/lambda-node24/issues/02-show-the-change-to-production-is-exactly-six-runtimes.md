@@ -12,7 +12,7 @@ No AWS calls are needed and none that write are allowed: no sandbox, no pipeline
 
 - [x] The whole backend is synthesized locally with production's app and branch identity, once from `main` and once from ticket 01's work, with bundling off
 - [x] Both give the same templates and the same resource ids
-- [ ] The only differences are the six runtimes in the spec, from `nodejs22.x` to `nodejs24.x`, and the root stack's pointer to the Archive template
+- [x] The only differences are the six runtimes in the spec, from `nodejs22.x` to `nodejs24.x`, and the root stack's pointer to the Archive template
 - [x] No function is left on Node.js 22, and the three functions already on Node.js 24 are unchanged
 - [x] Synthesized again with bundling on, all five of the Archive's functions bundle, and their code assets are compared before and after. A difference is reported with its cause, not hidden; none is expected
 - [x] The existing suite, unchanged, passes on Node.js 24 in both store modes. A test failing only on Node.js 24 is fixed at its cause and reported
@@ -87,3 +87,48 @@ No AWS calls are needed and none that write are allowed: no sandbox, no pipeline
   >
   > Tests: the unchanged suite passes on Node.js 24.23 and 22.23, 85/85 in both store modes.
 - 2026-12-01, implementer: The manager chose option (b); ticket 01 is reworked so the Archive definitions keep `Runtime.NODEJS_22_X` as their bundling input. The evidence above is to be rerun against the new integration tip.
+- 2026-12-01, verifier: **Rerun on 8086d06 after option (b): exactly the six runtimes plus the pointer, in both bundling modes; every code asset identical.** The remaining checkbox is ticked. The finding above is resolved by the manager's decision: the Archive definitions keep `Runtime.NODEJS_22_X` as their bundling input and the backend's rule sets the deployed runtime.
+
+  **Method.** `main` = 0d43c6b, integration = 8086d06. One detached scratch worktree, `npm install` (lockfile untouched), Node 22.23.5. Synthesized `main`, then `git checkout --detach 8086d06` in the same worktree and synthesized again, with the same path and the same `OUT` for all four runs, bundling off and on. The scratch worktree was removed afterwards. The command is the one in the first Comment, unchanged apart from the value of `OUT`: same env, same `CDK_CONTEXT_JSON`, same `unshare -rn npx tsx amplify/backend.ts`, with no credentials and no network. Every template was compared property by property after parsing, not as text.
+
+  **Result, bundling off:** the same 3 templates and the same resource ids (root 14, Archive 61, auth 8), with nothing added or removed. There are 7 differences:
+  - root: `AmplifyBranchLinkerCustomResourceLambda582AC093.Runtime` 22→24, and `ArchiveCB0E4F37.TemplateURL`, the pointer to the Archive template
+  - Archive: `Runtime` 22→24 on `ArchiveApiE2B73998`, `ArchiveProcessorF7074B7D`, `ArchiveTaggerA3187EC5`, `ArchiveJanitor4BEE921D` and `ArchiveCdnKeyFn12286A0F`
+  - auth: identical
+  - No `Code.S3Key` differs, including the bundling-off stand-in hashes.
+
+  **Result, bundling on:** the same 7 differences and nothing else. All five Archive functions bundle. All 8 zip assets in the output have the same asset key on both sides, and every asset directory is byte-identical (`diff -r`): the five Archive functions, both branch-linker functions and the Hosting cost-tag helper. The only other changes in the output are the template asset hashes (in `assets.json`, `manifest.json` and `tree.json`), the runtime in `tree.json`, and stack-trace line numbers in `metadata.json`. The output contains no 12-digit number.
+
+  **The nine functions** (template id; runtime before → after; code asset key, bundling on):
+
+  | Function | Id | Runtime | Code asset |
+  |---|---|---|---|
+  | Api | `ArchiveApiE2B73998` | nodejs22.x → nodejs24.x | same |
+  | Processor | `ArchiveProcessorF7074B7D` | nodejs22.x → nodejs24.x | same |
+  | Tagger | `ArchiveTaggerA3187EC5` | nodejs22.x → nodejs24.x | same |
+  | Janitor | `ArchiveJanitor4BEE921D` | nodejs22.x → nodejs24.x | same |
+  | Signing-key helper | `ArchiveCdnKeyFn12286A0F` | nodejs22.x → nodejs24.x | same |
+  | Branch linker handler | `AmplifyBranchLinkerCustomResourceLambda582AC093` | nodejs22.x → nodejs24.x | same |
+  | Branch linker provider | `AmplifyBranchLinkerCustomResourceProviderframeworkonEvent3B23F900` | nodejs24.x (unchanged) | same |
+  | Signing-key provider | `ArchiveCdnKeyProviderframeworkonEventF56CB728` | nodejs24.x (unchanged) | same |
+  | Hosting cost-tag helper | `AWS679f53fac002430cb0da5b7982bd22872D164C4C` | nodejs24.x (unchanged) | same |
+
+  No function is left on Node.js 22. The three already on 24 have no difference at all.
+
+  **Tests on 8086d06**, with no existing test changed (`git diff main -- tests` only adds `tests/node-runtime.test.ts`):
+  - `npm run typecheck` on Node 22.23.5: passes.
+  - `npm test` on Node 22.23.5: 12 files and 86/86 in each store mode (dynalite, then `ARCHIVE_REPO=memory`).
+  - `npm test` on Node 24.23.0: 12 files and 86/86 in each store mode.
+  - 86 = 78 existing + 01's 8. No test fails only on 24. The `ThrottlingException` lines in the output are thrown on purpose by the suite's fake in `tests/support/fakes.ts`; they are not failures.
+
+  **PR text (ready to paste):**
+
+  > **Infrastructure:** nothing added, removed or replaced. Six existing Lambda functions change `Runtime` from `nodejs22.x` to `nodejs24.x`, in place: the Api, Processor, Tagger, Janitor and signing-key helper in the Archive stack, and Amplify's branch linker in the root stack. The root stack's pointer to the Archive template changes with it. Nothing else changes: resource ids, names, code, permissions, triggers, memory, timeouts and environment all stay the same. Every function's code asset is byte-identical before and after, so no code is re-uploaded. The deployed runtime is set by one backend rule at synthesis (`amplify/node-runtime.ts`), which raises any Node.js function older than 24. The Archive's own function definitions keep `NODEJS_22_X` on purpose, because the CDK uses it as a bundling input and changing it would change two code assets (manager's decision). Proven by synthesizing the whole backend locally with production's identity, before and after, with bundling off and on (ticket 02).
+  >
+  > **Cost:** expected change about $0/month. Lambda bills by requests and memory-time per architecture, and the runtime version is not a price dimension. Not measured: cold start and run time on Node.js 24. At the family's volume any difference is expected to be cents or less either way, but that is an estimate. Each deploy or rollback is one Amplify build of a few build minutes.
+  >
+  > **Not run by the deploy:** the signing-key helper (`ArchiveCdnKeyFn`) and Amplify's branch linker run only when CloudFormation creates, updates or deletes their custom resource, and a runtime change does neither. The deploy moves them to Node.js 24 without running them. The evidence for them is their async handler shape and, for the branch linker, the TinCan app, whose branch linker already runs on Node.js 24. Neither is run by hand.
+  >
+  > **After merge:** the spec's post-merge checklist (read-only AWS checks of the deployed functions) and the deferred checklist (a family member's manual check, last) belong to the manager. They are not part of this PR.
+  >
+  > **Tests:** the unchanged suite plus the new runtime tests pass on Node.js 24.23 and 22.23, 86/86 in both store modes, and the typecheck passes.
