@@ -133,6 +133,7 @@ export class ArchiveResources extends Construct {
     const keyFn = new NodejsFunction(this, 'CdnKeyFn', {
       entry: fileURLToPath(new URL('./functions/cdn-key.ts', import.meta.url)),
       depsLockFilePath: fileURLToPath(new URL('../package-lock.json', import.meta.url)),
+      // Bundling input only, kept so the code asset doesn't change; the deployed runtime comes from the backend's rule.
       runtime: lambda.Runtime.NODEJS_22_X,
       timeout: Duration.seconds(30),
       logGroup: new logs.LogGroup(this, 'CdnKeyFnLogs', { retention: logs.RetentionDays.ONE_MONTH }),
@@ -190,6 +191,7 @@ export class ArchiveResources extends Construct {
       new NodejsFunction(this, name, {
         entry: fileURLToPath(new URL(`./functions/${entry}.ts`, import.meta.url)),
         depsLockFilePath: fileURLToPath(new URL('../package-lock.json', import.meta.url)),
+        // Bundling input only, kept so the code assets don't change; the deployed runtime comes from the backend's rule.
         runtime: lambda.Runtime.NODEJS_22_X,
         architecture: lambda.Architecture.X86_64,
         environment,

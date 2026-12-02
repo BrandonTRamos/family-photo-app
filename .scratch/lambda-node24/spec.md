@@ -12,7 +12,7 @@ One of the six is not defined in this repo. It is Amplify's own branch linker, w
 
 ## Solution
 
-The backend gets one rule: every Lambda function in it that runs a Node.js older than 24 is raised to Node.js 24 when the backend is synthesized. The rule covers the Archive's five functions, Amplify's branch linker, and anything added later by us, Amplify or the CDK. The Archive's own function definitions also say Node.js 24, so the source tells the truth.
+The backend gets one rule: every Lambda function in it that runs a Node.js older than 24 is raised to Node.js 24 when the backend is synthesized. The rule covers the Archive's five functions, Amplify's branch linker, and anything added later by us, Amplify or the CDK. The rule is the source of truth for the deployed runtime. The Archive's own function definitions keep naming Node.js 22, because the CDK uses that as a bundling input, and changing it would change the code assets (manager's decision, 2026-12-01).
 
 It ships through the existing pipeline: a pull request, merged to `main` by the manager, deployed by Amplify. CloudFormation changes six `Runtime` properties in place. No function is replaced, renamed or re-permissioned, and nothing is added or removed.
 
@@ -61,7 +61,7 @@ After the merge, the manager checks the deployed functions against AWS, and a fa
 28. As the implementing agent, I want the existing test suite to tell me whether the Archive's code runs on Node.js 24, so that I need no new behavioural tests.
 29. As the implementing agent, I want to be told not to deploy a personal sandbox, so that I do not leave retained buckets and a table behind.
 30. As a later maintainer, I want the backend's Node.js version named in one place, so that the next upgrade is one edit.
-31. As a later maintainer, I want a test that fails if a Node.js 22 function appears in the Archive's resources, so that a regression is caught before a deploy.
+31. As a later maintainer, I want a test that fails if a Node.js 22 function appears in the Archive's synthesized resources, so that a regression is caught before a deploy.
 
 ## Implementation Decisions
 
@@ -78,7 +78,7 @@ After the merge, the manager checks the deployed functions against AWS, and a fa
 - When Amplify's default catches up, the rule finds nothing to do. It needs no removing.
 - Prior art: the TinCan app's backend runtime rule and its tests, on that repo's main branch. Copy the approach, not the file layout.
 
-**The Archive's own function definitions name the same version.** The five functions the Archive defines stop declaring Node.js 22 and take the backend's version from the same single place as the rule. Reading the Archive's resources then shows what runs. The rule still guarantees it.
+**The Archive's own function definitions keep their Node.js 22 build input.** The manager decided this on 2026-12-01 (ticket 02's option (b)), reversing this spec's first assumption that the definitions name the same version. The CDK uses a `NodejsFunction`'s runtime as a bundling input: changing it to 24 changed the Processor's and Tagger's code assets, so the deploy would re-upload their code. Keeping it keeps every code asset unchanged and the deploy to six runtimes. So the definitions show what the code is built with, not what runs, and say so in a comment. What runs is set by the rule at synthesis, from the backend's one version, for all five Archive functions and the branch linker.
 
 **The bundles are not retargeted.** The functions' code keeps being compiled as it is today, for Node.js 22, and runs on Node.js 24. Code built for an older Node.js runs on a newer one. This keeps the deployed code as it is, so the runtime is the only thing that changes in production. Raising the compile target is a later change. Expected and to be checked in synthesis: the functions' code assets are unchanged.
 
@@ -136,8 +136,9 @@ The manager approved the existing test seams plus checks on synthesized and depl
   - a function made as a raw resource is covered
   - with and without the rule, a stack has the same resource ids and differs only in runtimes
 - The real Archive resources, synthesized inside a test with bundling switched off:
-  - every Lambda function in them is on Node.js 24
+  - with the rule applied, as the backend applies it, every Lambda function in them is on Node.js 24
   - the functions are the same six as today, by id, so none was replaced or renamed
+  - without the rule, the Archive's five definitions still name Node.js 22, their build input: the rule is what moves them
   - Checked feasible on 2026-12-01: this synthesizes in about two seconds and yields the deployed ids.
 
 **Seam 2: the HTTP API, with the workers running behind it** (existing; the suite in `tests/`).
@@ -199,7 +200,7 @@ Local synthesis of the unchanged backend gives the same nine functions with the 
 
 **Order of work.** Tickets cover only what can be finished on an integration branch before the merge.
 
-1. **01**: every backend function is on Node.js 24 at synthesis. The rule, its tests, and the Archive's definitions.
+1. **01**: every backend function is on Node.js 24 at synthesis. The rule and its tests; the Archive's definitions keep their build input.
 2. **02**: show the change to production is exactly six runtimes. The synthesis proof and the suite on Node.js 24.
 
 Then the manager merges, the pipeline deploys, and the manager works the two checklists below.
@@ -246,7 +247,7 @@ An ARN holds the account id. Keep it out of ticket files and pull requests.
 
 Made on the owner's behalf while writing this. Each is cheap to change before the work starts.
 
-- The Archive's own function definitions name Node.js 24 as well as being covered by the rule.
+- ~~The Archive's own function definitions name Node.js 24 as well as being covered by the rule.~~ Reversed by the manager on 2026-12-01 (ticket 02's option (b)): the definitions keep Node.js 22 as their bundling input so the code assets stay unchanged, and the rule alone sets the deployed runtime.
 - The bundles keep their Node.js 22 compile target.
 - The tooling stays on Node.js 22, read from "Lambda runtime upgrade only".
 - No sandbox deploy; local synthesis is the proof before merging.
