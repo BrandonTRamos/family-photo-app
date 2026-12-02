@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Read first:** the spec. For the rule, the owner's TinCan app (the Podcasts repo, main branch) has the same rule and its tests in production: copy the approach, not the file layout. The cost-tag module and its tests are this repo's prior art for a module applied to the backend's root stack and tested at the synthesized template.
 

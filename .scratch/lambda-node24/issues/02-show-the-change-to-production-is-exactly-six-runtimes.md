@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Read first:** the spec's "Further Notes", for the deployed inventory and how the whole backend is synthesized locally.
 
