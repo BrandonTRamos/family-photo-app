@@ -197,7 +197,12 @@ Local synthesis of the unchanged backend gives the same nine functions with the 
 
 **Reconciled against the expected count of six.** The count matches. Five of the six are defined in this repo, in two places. The sixth is Amplify's. This repo's source alone would have given five.
 
-**Order of work.** Tickets cover only what can be finished on an integration branch before the merge: the rule, its tests and the synthesis proof. Then the manager merges, the pipeline deploys, and the manager works the two checklists below.
+**Order of work.** Tickets cover only what can be finished on an integration branch before the merge.
+
+1. **01**: every backend function is on Node.js 24 at synthesis. The rule, its tests, and the Archive's definitions.
+2. **02**: show the change to production is exactly six runtimes. The synthesis proof and the suite on Node.js 24.
+
+Then the manager merges, the pipeline deploys, and the manager works the two checklists below.
 
 ### Post-merge checklist (manager)
 
@@ -231,7 +236,7 @@ aws lambda list-functions --region us-east-1 --output table \
 
 An ARN holds the account id. Keep it out of ticket files and pull requests.
 
-**Synthesizing the whole backend locally** works by running the backend definition with Amplify's three deploy-context values (namespace: the app id; name: the branch; type: branch) and an output directory, with the Hosting app id and branch set as the build sets them. No credentials are used. Worked out on 2026-12-01; the implementing ticket turns it into a repeatable command.
+**Synthesizing the whole backend locally** works by running the backend definition with Amplify's three deploy-context values (namespace: the app id; name: the branch; type: branch) and an output directory, with the Hosting app id and branch set as the build sets them. No credentials are used. Worked out on 2026-12-01; ticket 02 records the command.
 
 **Dates are AWS's forecasts** and AWS says they may move: https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
 
