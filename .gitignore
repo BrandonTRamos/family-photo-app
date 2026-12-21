@@ -4,3 +4,4 @@ dist/
 amplify_outputs.json
 *.tsbuildinfo
 .DS_Store
+/graphify-out/
